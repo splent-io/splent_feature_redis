@@ -1,0 +1,60 @@
+[build-system]
+requires = ["setuptools>=80.3.1", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "splent_feature_redis"
+version = "1.5.6"
+readme = "README.md"
+requires-python = ">=3.13"
+
+dependencies = [
+
+]
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+include-package-data = true
+
+[tool.setuptools.packages.find]
+where = ["src"]
+exclude = ["*.tests", "*.tests.*"]
+
+# ── Feature Contract (auto-generated) ────────────────────────────────────────
+# Do not edit manually — re-run `splent feature:contract --write` to refresh.
+[tool.splent.contract]
+description = "Redis integration: configures Redis-backed sessions via inject_config"
+
+[tool.splent.contract.provides]
+routes     = []
+blueprints = []
+models     = []
+commands   = []
+hooks      = []
+services   = []
+signals    = []
+translations = []
+docker     = ["docker-compose.yml"]
+
+[tool.splent.contract.requires]
+features = []
+env_vars = ["REDIS_URL"]
+signals  = []
+
+[tool.splent.contract.extensible]
+services  = []
+templates = []
+models    = []
+hooks     = []
+routes    = false
+
+[tool.splent.contract.docker]
+services   = ["splent_feature_redis"]
+ports      = ["${REDIS_HOST_PORT}:6379"]
+volumes    = []
+networks   = ["splent_network"]
+build      = false
+healthcheck = false
+
+[tool.splent.contract.docker.depends_on]
+services = []
