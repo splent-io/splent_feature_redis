@@ -158,6 +158,25 @@ def test_a_database_that_is_not_a_number_stops_the_app(monkeypatch, raw):
     assert "REDIS_CACHE_DB" in str(raised.value)
 
 
+@pytest.mark.parametrize(
+    "env, names",
+    [
+        ({"REDIS_CACHE_DB": "0"}, ("REDIS_SESSION_DB", "REDIS_CACHE_DB")),
+        ({"REDIS_TASKS_DB": "2"}, ("REDIS_TASKS_DB", "REDIS_CACHE_DB")),
+        (
+            {"REDIS_SESSION_DB": "5", "REDIS_TASKS_DB": "5"},
+            ("REDIS_SESSION_DB", "REDIS_TASKS_DB"),
+        ),
+    ],
+)
+def test_two_uses_on_one_database_stop_the_app(monkeypatch, env, names):
+    """A cache on the sessions database would take them with every flush."""
+    with pytest.raises(RuntimeError) as raised:
+        _configured(monkeypatch, **env)
+    for name in names:
+        assert name in str(raised.value)
+
+
 def test_an_empty_database_setting_means_the_default(monkeypatch):
     cfg = _configured(monkeypatch, REDIS_SESSION_DB="", REDIS_TASKS_DB="  ")
     assert cfg["REDIS_SESSION_DB"] == 0

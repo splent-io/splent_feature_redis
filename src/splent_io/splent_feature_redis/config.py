@@ -90,6 +90,24 @@ def _database(name: str, raw: str | None, default: int) -> int:
     return int(raw)
 
 
+def _apart(**databases: int) -> None:
+    """Stop the app when two uses were given the same database.
+
+    That is the mix the split exists to prevent: flushing the cache would
+    take the sessions or the queue with it. A number the server does not
+    have (16 databases, 0 to 15, on the feature's own) fails at the first
+    connection instead, since only the server knows how many it has.
+    """
+    seen: dict[int, str] = {}
+    for name, db in databases.items():
+        if db in seen:
+            raise RuntimeError(
+                f"{seen[db]} and {name} are both {db}. Sessions, tasks and "
+                f"caches each need a Redis database of their own."
+            )
+        seen[db] = name
+
+
 def inject_config(app):
     url = with_password(
         os.getenv("REDIS_URL", DEFAULT_URL), os.getenv("REDIS_PASSWORD", "")
@@ -102,6 +120,9 @@ def inject_config(app):
     )
     cache_db = _database(
         "REDIS_CACHE_DB", os.getenv("REDIS_CACHE_DB"), DEFAULT_CACHE_DB
+    )
+    _apart(
+        REDIS_SESSION_DB=session_db, REDIS_TASKS_DB=tasks_db, REDIS_CACHE_DB=cache_db
     )
 
     app.config.update(

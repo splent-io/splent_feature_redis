@@ -50,8 +50,11 @@ run, such as a managed one with a user of its own. A database in the URL is
 replaced by the one each use is configured with.
 
 The database settings are declared in `[tool.splent.config]`, so a product
-changes them there. A value that is not a database number stops the app at
-start-up rather than quietly putting two uses in one database.
+changes them there. A value that is not a database number, or one that two
+uses share, stops the app at start-up rather than quietly putting two uses
+in one database. A number the server does not have fails at the first
+connection instead, since only the server knows how many it has: the
+feature's own has 16, from 0 to 15.
 
 ## Upgrading from 1.5
 
