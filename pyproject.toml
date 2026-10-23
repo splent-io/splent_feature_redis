@@ -23,29 +23,30 @@ where = ["src"]
 exclude = ["*.tests", "*.tests.*"]
 
 # ── Feature Contract (auto-generated) ────────────────────────────────────────
-# Do not edit manually — re-run `splent feature:contract --write` to refresh.
-# Preserved across refreshes: description, category, tags, env,
-# requires.features_manual (dependencies invisible to static analysis)
+# Run `splent feature:contract --write` to refresh it from the source.
+# A refresh keeps description, category, tags, env,
+# requires.features_manual (dependencies invisible to static analysis),
+# requires.features_optional (what the scan infers is added to it)
 # and provides.routes_manual (routes built from configuration at
 # registration time, which have no literal path to find in source).
 [tool.splent.contract]
-description = "Redis integration: configures Redis-backed sessions via inject_config"
+description = "Redis server and connection settings: password, and a logical database each for sessions, tasks and caches"
 archetype = "config"
 
 [tool.splent.contract.provides]
 routes     = []
-blueprints = []
+blueprints = ["redis_bp"]
 models     = []
 commands   = []
 hooks      = []
 services   = []
 signals    = []
 translations = []
-docker     = ["docker-compose.yml"]
+docker     = ["docker-compose.dev.yml", "docker-compose.prod.yml"]
 
 [tool.splent.contract.requires]
 features = []
-env_vars = ["REDIS_URL"]
+env_vars = ["REDIS_CACHE_DB", "REDIS_PASSWORD", "REDIS_SESSION_DB", "REDIS_TASKS_DB", "REDIS_URL"]
 signals  = []
 
 [tool.splent.contract.extensible]
@@ -53,15 +54,30 @@ services  = []
 templates = []
 models    = []
 hooks     = []
-routes    = false
+routes    = true
 
 [tool.splent.contract.docker]
 services   = ["splent_feature_redis"]
 ports      = ["${REDIS_HOST_PORT}:6379"]
-volumes    = []
+volumes    = ["redis_data"]
 networks   = ["splent_network"]
 build      = false
-healthcheck = false
+healthcheck = true
 
 [tool.splent.contract.docker.depends_on]
 services = []
+
+# ── Configuration ─────────────────────────────────────────────────────────
+# REDIS_URL is not here on purpose: its value names the feature's container,
+# and a connection string that points at infrastructure lives in
+# docker/.env.example next to the compose files that define it. Neither is
+# REDIS_PASSWORD, a secret, which docker/.env.prod.example asks for.
+[tool.splent.config]
+# Logical database of the sessions (splent_feature_session_redis reads
+# REDIS_SESSION_URL).
+REDIS_SESSION_DB = 0
+# Logical database of background tasks and their queue (REDIS_TASKS_URL).
+REDIS_TASKS_DB = 1
+# Logical database of caches, which may be flushed at any time
+# (REDIS_CACHE_URL).
+REDIS_CACHE_DB = 2

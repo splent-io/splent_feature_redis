@@ -1,0 +1,36 @@
+services:
+
+  splent_feature_redis:
+    image: redis:7.4
+    restart: always
+    # Always with a password. Redis holds every user's session, and the
+    # deployment refuses to start until REDIS_PASSWORD is set, because an
+    # empty requirepass would mean no password at all.
+    command:
+      - redis-server
+      - --requirepass
+      - ${REDIS_PASSWORD:?REDIS_PASSWORD is required, set it in .env}
+    environment:
+      # redis-cli reads it, so the healthcheck and an operator's redis-cli in
+      # the container authenticate without the password on a command line.
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?REDIS_PASSWORD is required, set it in .env}
+    # No ports. The app reaches Redis by service name on the product's
+    # network, and nothing outside the host should reach it at all.
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      # redis-cli exits 0 on a refused command too, so look for the answer.
+      test: ["CMD-SHELL", "redis-cli ping 2>/dev/null | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks:
+      - splent_network
+
+volumes:
+  redis_data:
+
+networks:
+  splent_network:
+    external: true
+    name: ${SPLENT_NETWORK:-splent_network}
