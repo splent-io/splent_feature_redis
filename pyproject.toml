@@ -11,7 +11,6 @@ license = "LGPL-3.0-or-later"
 license-files = ["COPYING", "COPYING.LESSER"]
 
 dependencies = [
-
 ]
 
 [tool.setuptools]
@@ -22,13 +21,6 @@ include-package-data = true
 where = ["src"]
 exclude = ["*.tests", "*.tests.*"]
 
-# ── Feature Contract (auto-generated) ────────────────────────────────────────
-# Run `splent feature:contract --write` to refresh it from the source.
-# A refresh keeps description, category, tags, env,
-# requires.features_manual (dependencies invisible to static analysis),
-# requires.features_optional (what the scan infers is added to it)
-# and provides.routes_manual (routes built from configuration at
-# registration time, which have no literal path to find in source).
 [tool.splent.contract]
 description = "Redis server and connection settings: password, and a logical database each for sessions, tasks and caches"
 archetype = "config"
@@ -67,11 +59,6 @@ healthcheck = true
 [tool.splent.contract.docker.depends_on]
 services = []
 
-# ── Configuration ─────────────────────────────────────────────────────────
-# REDIS_URL is not here on purpose: its value names the feature's container,
-# and a connection string that points at infrastructure lives in
-# docker/.env.example next to the compose files that define it. Neither is
-# REDIS_PASSWORD, a secret, which docker/.env.prod.example asks for.
 [tool.splent.config]
 # Logical database of the sessions (splent_feature_session_redis reads
 # REDIS_SESSION_URL).
