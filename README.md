@@ -49,10 +49,12 @@ over `REDIS_PASSWORD`. That is how a product points at a Redis it does not
 run, such as a managed one with a user of its own. A database in the URL is
 replaced by the one each use is configured with.
 
-The database settings are declared in `[tool.splent.config]`, so a product
-changes them there. A value that is not a database number, or one that two
-uses share, stops the app at start-up rather than quietly putting two uses
-in one database. A number the server does not have fails at the first
+Every setting is declared in `[tool.splent.config_schema]`, the password as
+a secret, and the database numbers in `[tool.splent.config]` too, so a
+product changes them there. The framework resolves them at start-up and the
+feature builds the URLs from what it resolved. A value that is not a
+database number, or one that two uses share, stops the app at start-up
+rather than quietly putting two uses in one database. A number the server does not have fails at the first
 connection instead, since only the server knows how many it has: the
 feature's own has 16, from 0 to 15.
 

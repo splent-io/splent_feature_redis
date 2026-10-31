@@ -1,16 +1,24 @@
 """
 Unit tests for splent_feature_redis.
 
-inject_config only builds URLs, so it runs against a bare Flask app and no
-Redis server. Where a URL is checked as a client would read it, redis-py
+The feature only builds URLs, so it runs against a bare Flask app and no
+Redis server: inject_config, the framework resolving REDIS_* from the
+environment, then init_feature, as the feature loader does. Where a URL is checked as a client would read it, redis-py
 parses it with from_url, which opens no connection until a command is sent.
 """
+
+import tomllib
+from pathlib import Path
 
 import pytest
 import redis
 from flask import Flask
+from splent_framework.params import runtime
+from splent_framework.params.schema import ParamError, read_pyproject
 
-from splent_io.splent_feature_redis import config
+from splent_io.splent_feature_redis import config, init_feature
+
+PYPROJECT = Path(__file__).resolve().parents[5] / "pyproject.toml"
 
 
 @pytest.fixture(autouse=True)
@@ -30,8 +38,18 @@ def clean_env(monkeypatch):
 def _configured(monkeypatch, **env):
     for key, value in env.items():
         monkeypatch.setenv(key, value)
+    if not PYPROJECT.is_file():
+        pytest.skip("an installed package ships no pyproject.toml")
+    declared = read_pyproject(
+        "splent_feature_redis", tomllib.loads(PYPROJECT.read_text())
+    )
     app = Flask(__name__)
+    registry = runtime.ParamRegistry()
+    registry.add(declared)
+    app.extensions[runtime.PARAMS_KEY] = registry
     config.inject_config(app)
+    runtime.resolve_feature(app, "splent_io.splent_feature_redis")
+    init_feature(app)
     return app.config
 
 
@@ -153,7 +171,7 @@ def test_a_unix_socket_takes_the_database_in_the_query(monkeypatch):
 @pytest.mark.parametrize("raw", ["one", "-1", "1.5"])
 def test_a_database_that_is_not_a_number_stops_the_app(monkeypatch, raw):
     """Falling back would quietly put two uses together again."""
-    with pytest.raises(RuntimeError) as raised:
+    with pytest.raises(ParamError) as raised:
         _configured(monkeypatch, REDIS_CACHE_DB=raw)
     assert "REDIS_CACHE_DB" in str(raised.value)
 

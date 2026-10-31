@@ -14,18 +14,16 @@ REDIS_CACHE_DB). A cache may be flushed whenever it is in the way, queued
 tasks may not, and neither may take the sessions with it.
 Session management is handled by splent_feature_session_redis, which reads
 REDIS_SESSION_URL.
+
+[tool.splent.config_schema] in pyproject.toml declares REDIS_URL,
+REDIS_PASSWORD (a secret) and the three databases, and the framework
+resolves them into app.config, typed, right after inject_config: a database
+that is not a number stops the start there. The URLs are derived from what
+it resolved, by derive_urls in init_feature, before any feature that reads
+them loads: they all require this one.
 """
 
-import os
 from urllib.parse import parse_qsl, quote, urlencode, urlsplit
-
-DEFAULT_URL = "redis://localhost:6379"
-
-# Sessions on 0, the database a client uses when it names none, so redis-cli
-# pointed at the bare server finds them.
-DEFAULT_SESSION_DB = 0
-DEFAULT_TASKS_DB = 1
-DEFAULT_CACHE_DB = 2
 
 
 def _join(parts) -> str:
@@ -74,22 +72,6 @@ def on_database(url: str, db: int) -> str:
     return _join(parts._replace(path=f"/{db}", query=urlencode(query)))
 
 
-def _database(name: str, raw: str | None, default: int) -> int:
-    """A logical database number from the environment, or ``default``.
-
-    A value that is not a number stops the app. Falling back to the default
-    would quietly put two uses back in the same database.
-    """
-    raw = (raw or "").strip()
-    if not raw:
-        return default
-    if not raw.isdigit():
-        raise RuntimeError(
-            f"{name} must be a Redis database number such as {default}, not {raw!r}."
-        )
-    return int(raw)
-
-
 def _apart(**databases: int) -> None:
     """Stop the app when two uses were given the same database.
 
@@ -109,18 +91,18 @@ def _apart(**databases: int) -> None:
 
 
 def inject_config(app):
-    url = with_password(
-        os.getenv("REDIS_URL", DEFAULT_URL), os.getenv("REDIS_PASSWORD", "")
-    )
-    session_db = _database(
-        "REDIS_SESSION_DB", os.getenv("REDIS_SESSION_DB"), DEFAULT_SESSION_DB
-    )
-    tasks_db = _database(
-        "REDIS_TASKS_DB", os.getenv("REDIS_TASKS_DB"), DEFAULT_TASKS_DB
-    )
-    cache_db = _database(
-        "REDIS_CACHE_DB", os.getenv("REDIS_CACHE_DB"), DEFAULT_CACHE_DB
-    )
+    """Nothing to read: the framework resolves the declared settings, and
+    derive_urls builds the URLs from them."""
+
+
+def derive_urls(app):
+    """Put in app.config the URLs every use of Redis reads, built from the
+    REDIS_* settings the framework resolved. Stops the app when two uses
+    were given the same database."""
+    url = with_password(app.config["REDIS_URL"], app.config.get("REDIS_PASSWORD") or "")
+    session_db = app.config["REDIS_SESSION_DB"]
+    tasks_db = app.config["REDIS_TASKS_DB"]
+    cache_db = app.config["REDIS_CACHE_DB"]
     _apart(
         REDIS_SESSION_DB=session_db, REDIS_TASKS_DB=tasks_db, REDIS_CACHE_DB=cache_db
     )
@@ -128,9 +110,6 @@ def inject_config(app):
     app.config.update(
         {
             "REDIS_URL": url,
-            "REDIS_SESSION_DB": session_db,
-            "REDIS_TASKS_DB": tasks_db,
-            "REDIS_CACHE_DB": cache_db,
             "REDIS_SESSION_URL": on_database(url, session_db),
             "REDIS_TASKS_URL": on_database(url, tasks_db),
             "REDIS_CACHE_URL": on_database(url, cache_db),

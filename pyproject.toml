@@ -11,6 +11,7 @@ license = "LGPL-3.0-or-later"
 license-files = ["COPYING", "COPYING.LESSER"]
 
 dependencies = [
+    "splent_framework>=1.30.0",
 ]
 
 [tool.setuptools]
@@ -68,3 +69,10 @@ REDIS_TASKS_DB = 1
 # Logical database of caches, which may be flushed at any time
 # (REDIS_CACHE_URL).
 REDIS_CACHE_DB = 2
+
+[tool.splent.config_schema]
+REDIS_URL = { type = "str", pattern = "(redis|rediss|unix)://.+", default = "redis://localhost:6379", bind = "deploy", help = "How the app reaches the server. The feature's docker/.env points it at its own; REDIS_PASSWORD goes into it unless it names credentials." }
+REDIS_PASSWORD = { type = "secret", default = "", help = "The password of the server this feature runs. Empty in development." }
+REDIS_SESSION_DB = { type = "int", min = 0, bind = "deploy", help = "Logical database of the sessions." }
+REDIS_TASKS_DB = { type = "int", min = 0, bind = "deploy", help = "Logical database of background tasks and their queue." }
+REDIS_CACHE_DB = { type = "int", min = 0, bind = "deploy", help = "Logical database of caches, which may be flushed at any time." }
