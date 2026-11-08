@@ -23,8 +23,8 @@ it to `redis.from_url`. Each use has a logical database of its own: a cache
 may be flushed whenever it is in the way, queued tasks may not, and neither
 may take the sessions with it.
 
-Docker, one `redis:7.4` service named `splent_feature_redis` with its data
-in the `redis_data` volume:
+Docker, one service named `splent_feature_redis`, on `redis:7.4.12` pinned by
+digest, with its data in the `redis_data` volume:
 
 - `docker/docker-compose.dev.yml` publishes port 6379 on the host as
   `REDIS_HOST_PORT`, and runs without a password unless `REDIS_PASSWORD` sets

@@ -1,7 +1,7 @@
 services:
 
   splent_feature_redis:
-    image: redis:7.4
+    image: redis:7.4.12@sha256:2e3eb11462c4e3759e6972678dd051d150ff54b1e60714b3c33b701260172a90
     restart: always
     # No password unless REDIS_PASSWORD sets one: an empty requirepass is no
     # password at all, which is what the rest of the development stack does
